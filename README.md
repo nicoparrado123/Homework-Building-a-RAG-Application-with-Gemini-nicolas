@@ -2,9 +2,9 @@
 
 ## Objective
 
-Build a small RAG application that answers questions about foundational AI topics using Wikipedia articles as the knowledge base. The three sources cover RAG itself, Large Language Models, and the Transformer architecture — the concepts most likely to come up in questions about how modern AI systems work.
+This project builds a small RAG pipeline that answers questions about foundational AI topics. The knowledge base is three Wikipedia articles: one on RAG, one on LLMs, and one on the Transformer architecture.
 
-## Document Collection
+## Sources
 
 | # | Title | URL |
 |---|---|---|
@@ -12,7 +12,7 @@ Build a small RAG application that answers questions about foundational AI topic
 | 2 | Large Language Model | https://en.wikipedia.org/wiki/Large_language_model |
 | 3 | Transformer Architecture | https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture) |
 
-Wikipedia was chosen because the articles are freely licensed, stable, and detailed enough to answer technical questions without needing to scrape paywalled sources.
+Wikipedia articles are freely licensed and stable enough to use as a knowledge base without dealing with paywalls or scraping restrictions.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Wikipedia was chosen because the articles are freely licensed, stable, and detai
 [models/gemini-embedding-001]
       |
       v
-[Chroma] <-- persisted in chroma_db/
+[Chroma] --> persisted in chroma_db/
       |
       v
 [Retriever (k=4)]
@@ -49,7 +49,7 @@ retrieve → prompt → gemini-3.6-flash    ReAct: decides when to retrieve
 ## Installation
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/nicoparrado123/Homework-Building-a-RAG-Application-with-Gemini-nicolas.git
 cd Homework-Building-a-RAG-Application-with-Gemini-nicolas
 pip install -r requirements.txt
 cp .env.example .env
@@ -65,35 +65,35 @@ jupyter notebook notebooks/rag_application.ipynb
 
 ## Design Decisions
 
-**Chunk size 1000 / overlap 150** — keeps paragraph-level context together while the overlap prevents sentences from being cut at chunk boundaries.
+Chunk size is 1000 with 150 overlap. That size keeps most paragraphs together in a single chunk, and the overlap means a sentence cut at the end of one chunk will appear at the start of the next.
 
-**Top-k = 4** — enough chunks to cover multi-part questions without making the prompt too long.
+Top-k is 4. That's enough to cover questions that touch multiple concepts without making the prompt too long.
 
-**Grounding instruction** — the prompt explicitly tells the model to use only the retrieved context and to say when something is missing. This prevents the model from filling gaps with its own parametric knowledge.
+The prompt tells the model to answer only from the retrieved context and to say explicitly when something is missing. Without that instruction the model tends to fill gaps from its training data, which makes it harder to tell what actually came from the sources.
 
 ## Evaluation
 
-**Q1 — What problem does RAG solve?**  
-Source: wiki_rag. The chunks had a direct answer. The model's response was accurate and fully grounded.
+**Q1 — What problem does RAG solve?**
+Source: wiki_rag. The article had a direct answer and the retrieved chunks covered it well. The response was accurate and stayed within the context.
 
-**Q2 — How does attention improve over RNNs?**  
-Source: wiki_transformer. The article explains attention well but doesn't benchmark it against RNNs directly. The answer was partially grounded — correct on attention, incomplete on the comparison.
+**Q2 — How does attention improve over RNNs?**
+Source: wiki_transformer. The article explains how attention works but doesn't directly compare it to RNNs in any quantitative way. The model answered the attention part correctly but couldn't make the comparison because the source doesn't either.
 
-**Q3 — What is the exact training cost of GPT-4 in USD?**  
-Source: none. No chunk contained this. The model said the information wasn't in the context, which is the right behavior.
+**Q3 — What is the exact training cost of GPT-4 in USD?**
+Source: none. The chunks had training cost figures for other models but not GPT-4. The model said the information wasn't there, which is the correct behavior.
 
-Retrieval worked well for Q1. The failure in Q2 is a coverage problem — the source just doesn't have that comparison. Adding an article on RNNs or sequence models would fix it.
+Q1 worked well. Q2 is a source coverage issue, not a retrieval issue — adding an article on RNNs would fix it.
 
 ## Chain vs Agent
 
-Both were run on Q1 and produced the same answer from the same chunks.
+Both ran on Q1 and got the same answer from the same chunks.
 
-The chain always retrieves, builds the prompt, and calls the model — straightforward and predictable. The agent uses ReAct, so it reasons about whether to retrieve before doing it, and you can see those steps in the output.
+The chain always retrieves, builds the prompt, and calls the model. The agent uses ReAct so it decides whether to retrieve before doing anything, and you can see that reasoning in the output.
 
-For this use case the chain is the better choice. Every question here needs retrieval, so the agent's reasoning step doesn't change anything. The agent would be worth using if some questions could be answered without looking anything up, or if the task required multiple retrieval steps.
+For this use case the chain is the better option. Every question here needs retrieval anyway, so the agent's extra step doesn't change the result. The agent would make more sense if some questions could be answered without looking anything up.
 
 ## Limitations
 
-- Wikipedia articles are long and include a lot of noise (references, navigation text). Targeting specific sections would improve chunk quality.
-- The current sources don't cover sequence models, so comparative questions about RNNs vs Transformers can't be fully answered.
-- A reranker would help when multiple chunks are retrieved but only one or two are actually relevant.
+- Wikipedia articles include a lot of noise — references, navigation text, disambiguation sections. Targeting specific sections would give cleaner chunks.
+- The sources don't cover RNNs or sequence models, so comparative questions in that area can't be fully answered.
+- With k=4 you sometimes get chunks that are topically close but not the most relevant. A reranker would help filter those out.
