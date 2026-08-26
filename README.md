@@ -73,14 +73,11 @@ The prompt tells the model to answer only from the retrieved context and to say 
 
 ## Evaluation
 
-**Q1 — What problem does RAG solve?**
-Source: wiki_rag. The article had a direct answer and the retrieved chunks covered it well. The response was accurate and stayed within the context.
-
-**Q2 — How does attention improve over RNNs?**
-Source: wiki_transformer. The article explains how attention works but doesn't directly compare it to RNNs in any quantitative way. The model answered the attention part correctly but couldn't make the comparison because the source doesn't either.
-
-**Q3 — What is the exact training cost of GPT-4 in USD?**
-Source: none. The chunks had training cost figures for other models but not GPT-4. The model said the information wasn't there, which is the correct behavior.
+| Question | Retrieved source | Result | Grounded? | Observation |
+|---|---|---|---|---|
+| What problem does RAG solve? | wiki_rag | Correct, detailed answer | Yes | Chunks had a direct definition; retrieval worked well |
+| How does attention improve over RNNs? | wiki_transformer | Partial answer | Partial | Article covers attention but doesn't benchmark against RNNs |
+| What is the exact training cost of GPT-4 in USD? | None | Model stated information was missing | Yes | Correct refusal — no hallucination |
 
 Q1 worked well. Q2 is a source coverage issue, not a retrieval issue — adding an article on RNNs would fix it.
 
